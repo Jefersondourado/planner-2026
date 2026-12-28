@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Planner Diário Integrado — 1º Trimestre 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar hiding for horizontal swipe carousel */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Smooth scroll snap for mobile-first day slides */
+    .days-carousel {
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .day-slide {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* Smooth modal transition */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal-backdrop { animation: fadeIn 0.2s ease-out; }
+    .modal-sheet { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden select-none sm:select-auto">
+
+  <!-- Top Header -->
+  <header class="shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 z-20">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-2">
+      <!-- Row 1: App Title, Quick Actions & Date Picker -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-brand-600 text-white text-sm font-bold shadow-sm">P</span>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Planner Integrado 2027</h1>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            28/12/2026 a 28/03/2027 · 13 Semanas
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-today" title="Ir para Hoje (ou início)" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-900/50 dark:text-brand-100 transition">
+            Hoje
+          </button>
+          <input id="date-picker" type="date" min="2026-12-28" max="2027-03-28"
+            class="px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <button id="btn-theme" title="Alternar tema claro/escuro" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Alternar tema">
+            <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Week Quick Selector & Day Nav Arrows -->
+      <div class="flex items-center justify-between gap-2 mt-2">
+        <button id="btn-prev" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95" aria-label="Dia anterior">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+
+        <div class="flex-1 flex items-center justify-center gap-2 min-w-0">
+          <select id="week-selector" class="w-full max-w-[260px] text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <button id="btn-next" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95" aria-label="Próximo dia">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Row 3: Category Filter Pills -->
+      <div id="filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2 pb-1">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Horizontal Scroll-Snap Carousel -->
+  <main id="carousel" class="days-carousel flex-1 flex overflow-x-auto overflow-y-hidden no-scrollbar w-full">
+    <!-- 91 Day Slides injected here -->
+  </main>
+
+  <!-- Detail Modal / Bottom Sheet -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center" role="dialog" aria-modal="true">
+    <div id="modal-overlay" class="modal-backdrop absolute inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div class="modal-sheet relative w-full sm:max-w-lg max-h-[88vh] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+      <!-- Handle for mobile -->
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+      </div>
+
+      <!-- Modal Header -->
+      <div class="px-5 pt-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="modal-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"></span>
+            <span id="modal-time" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
+            <span id="modal-duration" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
+          </div>
+          <h2 id="modal-title" class="text-base sm:text-lg font-bold leading-snug text-slate-900 dark:text-white"></h2>
+        </div>
+        <button id="modal-close" class="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition" aria-label="Fechar detalhes">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="px-5 py-4 overflow-y-auto flex-1 space-y-4 text-sm text-slate-700 dark:text-slate-300">
+        <div id="modal-details" class="space-y-3 leading-relaxed"></div>
+
+        <!-- Links Section -->
+        <div id="modal-links-wrapper" class="hidden pt-2 border-t border-slate-100 dark:border-slate-800">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Links & Ferramentas Úteis</h3>
+          <div id="modal-links" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <button id="modal-toggle-done" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"></button>
+        <button id="modal-close-btn" class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback (instead of alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS, CATEGORIES & OFFICIAL HYPERLINKS
+     *************************************************************************/
+    const START_DATE_STR = '2026-12-28'; // Monday
+    const TOTAL_DAYS = 91; // 13 complete weeks (28/12/2026 to 28/03/2027)
+    const STORAGE_KEY_DONE = 'planner_q1_2027_done_v1';
+    const STORAGE_KEY_THEME = 'planner_q1_2027_theme_v1';
+
+    const CATEGORIES = {
+      all:       { label: 'Todas',              bg: 'bg-slate-800 text-white', darkBg: 'dark:bg-white dark:text-slate-900' },
+      familia:   { label: 'Família/Espiritual', badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200', border: 'border-l-purple-500' },
+      treino:    { label: 'Treino Físico',      badge: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200',       border: 'border-l-teal-500' },
+      tiro:      { label: 'Tiro',               badge: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200',   border: 'border-l-amber-500' },
+      trabalho:  { label: 'Trabalho',           badge: 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200',      border: 'border-l-slate-500' },
+      leitura:   { label: 'Leitura',            badge: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200',       border: 'border-l-blue-500' },
+      livre:     { label: 'Tempo Livre',        badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200', border: 'border-l-emerald-500' },
+    };
+
+    const LINKS = {
+      vemESegueMe: { label: 'Vem, e Segue-Me (NT)', url: 'https://www.churchofjesuschrist.org/study/come-follow-me?lang=por' },
+      livroDeMormon: { label: 'Livro de Mórmon', url: 'https://www.churchofjesuschrist.org/study/scriptures/bofm?lang=por' },
+      forcaDosJovens: { label: 'Força dos Jovens', url: 'https://www.churchofjesuschrist.org/study/manual/for-the-strength-of-youth?lang=por' },
+      conferenciaGeral: { label: 'Conferência Geral', url: 'https://www.churchofjesuschrist.org/study/general-conference?lang=por' },
+      historiaFamilia: { label: 'FamilySearch', url: 'https://www.familysearch.org/pt/' },
+      templo: { label: 'Agendar Templo', url: 'https://www.churchofjesuschrist.org/temples?lang=por' },
+      cronometro: { label: 'Cronômetro / Timer Online', url: 'https://www.google.com/search?q=cronometro+online' }
+    };
+
+    const DAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+    /*************************************************************************
+     * 2. SOURCE DATA FROM THE 4 SPREADSHEETS
+     *************************************************************************/
+
+    // Treino de 12 Semanas: mapping week index (0 = 28/12/2026 [Sem.4], ..., 8 = 22/02/2027 [Sem.12])
+    const PHYSICAL_PLANS = {
+      0: {
+        label: 'Sem. 4 (Base — Recuperação)',
+        pace: '6:00/km', flex: 30, barras: 2,
+        days: {
+          1: { title: 'Corrida intervalada (leve)', details: '4x400m a 5:30/km (semana leve). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar (leve)', details: 'Carga leve, 2 séries: puxada alta 2x10; supino reto 2x10; remada com alteres 2x10; rosca Scott 2x12; tríceps na polia 2x12. Barras: 4x1 negativa (leve).' },
+          3: { title: 'Força: pernas + bike leve', details: 'Carga leve, 2 séries: agachamento com alteres 2x12; afundo 2x10; extensora 2x15; flexora 2x12; panturrilha 2x15. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões (leve)', details: '12 min a 6:00/km (semana leve). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 4x15 (~70% do máximo).' },
+          5: { title: 'Força completa (leve)', details: '2 séries: puxada alta 2x10; press de peito 2x10; desenvolvimento com alteres 2x10; agachamento 2x10; prancha 2x30s. Barras: 2x1 (leve).' },
+          6: { title: 'Corrida longa (5 km leve)', details: '5km tranquilo a 6:20/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      1: {
+        label: 'Sem. 5 (Construção)',
+        pace: '5:35/km', flex: 32, barras: 3,
+        days: {
+          1: { title: 'Corrida intervalada (5x600m)', details: '5x600m a 5:00/km (2 min de trote). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar', details: 'Puxada alta 4x8-10; supino reto 4x8; supino inclinado 3x10; remada com alteres 4x10; rosca Scott 3x12; tríceps na polia 3x12. Barras: 5x2.' },
+          3: { title: 'Força: pernas + bike leve', details: 'Agachamento com alteres 4x10; afundo 3x10 por perna; stiff com alteres 3x12; extensora 3x12; flexora 3x12; panturrilha 4x15. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões', details: '20 min a 5:35/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 5x20 (~70% do máximo).' },
+          5: { title: 'Força completa + barras', details: 'Puxada alta 4x8; press de peito 3x10; desenvolvimento com alteres 3x10; agachamento 3x10; prancha 3x50s. Barras: 3x2.' },
+          6: { title: 'Corrida longa (7 km)', details: '7km a 6:10/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      2: {
+        label: 'Sem. 6 (Construção)',
+        pace: '5:25/km', flex: 35, barras: 4,
+        days: {
+          1: { title: 'Corrida intervalada (5x600m)', details: '5x600m a 4:55/km (2 min de trote). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar', details: 'Puxada alta 4x8-10; supino reto 4x8; supino inclinado 3x10; remada com alteres 4x10; rosca Scott 3x12; tríceps na polia 3x12. Barras: 6x2.' },
+          3: { title: 'Força: pernas + bike leve', details: 'Agachamento com alteres 4x10; afundo 3x10 por perna; stiff com alteres 3x12; extensora 3x12; flexora 3x12; panturrilha 4x15. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões', details: '20 min a 5:25/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 5x22 (~70% do máximo).' },
+          5: { title: 'Força completa + barras', details: 'Puxada alta 4x8; press de peito 3x10; desenvolvimento com alteres 3x10; agachamento 3x10; prancha 3x50s. Barras: 4x2.' },
+          6: { title: 'Corrida longa (7 km)', details: '7km a 6:05/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      3: {
+        label: 'Sem. 7 (Construção)',
+        pace: '5:15/km', flex: 38, barras: 5,
+        days: {
+          1: { title: 'Corrida intervalada (4x800m)', details: '4x800m a 4:55/km (2 min de trote). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar', details: 'Puxada alta 4x8-10; supino reto 4x8; supino inclinado 3x10; remada com alteres 4x10; rosca Scott 3x12; tríceps na polia 3x12. Barras: 5x3.' },
+          3: { title: 'Força: pernas + bike leve', details: 'Agachamento com alteres 4x10; afundo 3x10 por perna; stiff com alteres 3x12; extensora 3x12; flexora 3x12; panturrilha 4x15. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões', details: '22 min a 5:15/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 5x25 (~70% do máximo).' },
+          5: { title: 'Força completa + barras', details: 'Puxada alta 4x8; press de peito 3x10; desenvolvimento com alteres 3x10; agachamento 3x10; prancha 3x50s. Barras: 3x3.' },
+          6: { title: 'Corrida longa (8 km)', details: '8km a 6:05/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      4: {
+        label: 'Sem. 8 (Construção — Recuperação)',
+        pace: '5:15/km', flex: 38, barras: 5,
+        days: {
+          1: { title: 'Corrida intervalada (leve)', details: '3x600m a 5:10/km (semana leve). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar (leve)', details: 'Carga leve, 2 séries: puxada alta 2x10; supino reto 2x10; remada com alteres 2x10; rosca Scott 2x12; tríceps na polia 2x12. Barras: 4x2 (leve).' },
+          3: { title: 'Força: pernas (leve) + bike', details: 'Carga leve, 2 séries: agachamento com alteres 2x12; afundo 2x10; extensora 2x15; flexora 2x12; panturrilha 2x15. Bike leve 20 min.' },
+          4: { title: 'Teste leve (3 km) + flexões', details: 'Teste leve: 3km a 5:15/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 4x20 (~70% do máximo).' },
+          5: { title: 'Força completa (leve)', details: '2 séries: puxada alta 2x10; press de peito 2x10; desenvolvimento com alteres 2x10; agachamento 2x10; prancha 2x30s. Barras: 2x2 (leve).' },
+          6: { title: 'Corrida longa (5 km leve)', details: '5km tranquilo a 6:20/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      5: {
+        label: 'Sem. 9 (Específica)',
+        pace: '5:00/km', flex: 42, barras: 7,
+        days: {
+          1: { title: 'Corrida intervalada (4x1 km)', details: '4x1km a 4:50/km (2 min de trote). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar', details: 'Puxada alta 5x6-8; supino reto 4x6-8; supino inclinado 3x8; remada com alteres 4x8; rosca Scott 3x10; tríceps na polia 3x10. Barras: 5x4.' },
+          3: { title: 'Força: pernas + bike leve', details: 'Agachamento com alteres 4x8; afundo 3x8 por perna; stiff com alteres 3x10; extensora 3x10; flexora 3x10; panturrilha 4x12. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões', details: '25 min a 5:00/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 4x30 (~70% do máximo).' },
+          5: { title: 'Força completa + barras', details: 'Puxada alta 5x6-8 (pegada pronada, mais pesada); press de peito 3x8; desenvolvimento com alteres 3x8; agachamento 3x8; prancha 3x60s. Barras: 3x4.' },
+          6: { title: 'Corrida longa (8 km)', details: '8km a 6:00/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      6: {
+        label: 'Sem. 10 (Específica)',
+        pace: '4:50/km', flex: 45, barras: 9,
+        days: {
+          1: { title: 'Corrida intervalada (4x1 km)', details: '4x1km a 4:40/km (2 min de trote). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar', details: 'Puxada alta 5x6-8; supino reto 4x6-8; supino inclinado 3x8; remada com alteres 4x8; rosca Scott 3x10; tríceps na polia 3x10. Barras: 5x5.' },
+          3: { title: 'Força: pernas + bike leve', details: 'Agachamento com alteres 4x8; afundo 3x8 por perna; stiff com alteres 3x10; extensora 3x10; flexora 3x10; panturrilha 4x12. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões', details: '25 min a 4:50/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 4x35 (~70% do máximo).' },
+          5: { title: 'Força completa + barras', details: 'Puxada alta 5x6-8 (pegada pronada, mais pesada); press de peito 3x8; desenvolvimento com alteres 3x8; agachamento 3x8; prancha 3x60s. Barras: 3x5.' },
+          6: { title: 'Corrida longa (8 km)', details: '8km a 5:55/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      7: {
+        label: 'Sem. 11 (Específica)',
+        pace: '4:40/km', flex: 48, barras: 11,
+        days: {
+          1: { title: 'Corrida intervalada (3x1,5 km)', details: '3x1,5km a 4:35/km (3 min de trote). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar e puxar', details: 'Puxada alta 5x6-8; supino reto 4x6-8; supino inclinado 3x8; remada com alteres 4x8; rosca Scott 3x10; tríceps na polia 3x10. Barras: 4x6.' },
+          3: { title: 'Força: pernas (leves) + bike', details: 'Pernas leves para a corrida: agachamento com alteres 3x8; extensora 2x12; flexora 2x12; panturrilha 3x12. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo + flexões', details: '20 min a 4:40/km. Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 3x40 (~70% do máximo).' },
+          5: { title: 'Força completa + barras', details: 'Puxada alta 5x6-8 (pegada pronada, mais pesada); press de peito 3x8; desenvolvimento com alteres 3x8; agachamento 3x8; prancha 3x60s. Barras: 3x5.' },
+          6: { title: 'Corrida longa (6 km)', details: '6km a 5:50/km, ritmo confortável (dá para conversar). Termine com mobilidade 10 min.' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      },
+      8: {
+        label: 'Sem. 12 (Polimento + TESTE FINAL)',
+        pace: '4:30/km', flex: 50, barras: 12,
+        days: {
+          1: { title: 'Corrida intervalada (leve)', details: '4x400m a 4:50/km (leve, soltar as pernas). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Finalize com prancha 3x40s.' },
+          2: { title: 'Força: empurrar/puxar (leve)', details: 'Leve: puxada alta 3x8; supino reto 3x8; rosca Scott 2x10; tríceps na polia 2x10. Barras: 3x3 (leve, poupar para o teste).' },
+          3: { title: 'Força: pernas (leves) + bike', details: 'Pernas leves para a corrida: agachamento com alteres 3x8; extensora 2x12; flexora 2x12; panturrilha 3x12. Bike leve 20 min.' },
+          4: { title: 'Corrida de ritmo (leve) + flexões', details: '15 min a 4:45/km (leve). Aquecimento 10 min (trote leve + mobilidade) e desaquecimento 10 min. Depois: flexões 2x20 (leve).' },
+          5: { title: 'Descanso pré-teste', details: 'Descanso total ou caminhada leve de 20 min. Hidrate-se e durma bem.' },
+          6: { title: '★ TESTE FINAL (5km + Flexões + Barras)', details: '5km o mais próximo possível de 4:30/km. Depois: máximo de flexões (meta 50) e máximo de barras (meta 12). Registre na aba Progresso!' },
+          0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+        }
+      }
+    };
+
+    // March maintenance fallback (weeks 9..12)
+    function getPhysicalWorkout(weekIdx, dow) {
+      if (PHYSICAL_PLANS[weekIdx]) {
+        const plan = PHYSICAL_PLANS[weekIdx];
+        const w = plan.days[dow];
+        return {
+          title: w.title,
+          details: `<p><strong>Fase:</strong> ${plan.label}</p><p><strong>Metas da semana:</strong> Pace ${plan.pace} · ${plan.flex} flexões · ${plan.barras} barras.</p><p class="mt-2">${w.details}</p><p class="text-xs text-amber-700 dark:text-amber-300 mt-2 bg-amber-50 dark:bg-amber-900/30 p-2 rounded-lg">Atenção: se sentir dor articular, reduza a carga e procure um fisioterapeuta. Este plano não substitui avaliação médica.</p>`
+        };
+      }
+      const maint = {
+        1: { title: 'Intervalado (Manutenção)', details: '5x400m ritmo firme (ou 4km leve na semana pós-teste) + aquecimento/desaquecimento 10 min + prancha 3x40s.' },
+        2: { title: 'Força: empurrar/puxar (Manutenção)', details: 'Manutenção de força: puxada alta, supino reto, remada com alteres, rosca Scott e tríceps (3x8-10) + séries de barras.' },
+        3: { title: 'Força: pernas (Manutenção) + bike', details: 'Agachamento, extensora, flexora e panturrilha (3x10-12). Bike leve 20 min.' },
+        4: { title: 'Corrida moderada + flexões', details: '20 min em ritmo confortável/moderado + 3 séries de flexões.' },
+        5: { title: 'Força completa (Manutenção)', details: 'Corpo todo: puxada, press de peito, desenvolvimento, agachamento, prancha e barras.' },
+        6: { title: 'Corrida longa leve (5–6 km)', details: '5 a 6km em ritmo confortável. Termine com mobilidade 10 min.' },
+        0: { title: 'Descanso ou bike leve', details: 'Descanso total ou bike ergométrica leve de 30 min.' }
+      };
+      return {
+        title: maint[dow].title,
+        details: `<p><strong>Fase:</strong> Manutenção Pós-Teste (Março 2027)</p><p>${maint[dow].details}</p><p class="text-xs text-slate-500 mt-2">Destaque de Março: Realização dos exames médicos de rotina.</p>`
+      };
+    }
+
+    // Treino de Tiro (Seco Diário + Prático Semanal em ciclo de 4 semanas)
+    const SHOOTING_DRY = {
+      1: [
+        'Empunhadura e gatilho sem mover a mira (alvo reduzido) — 30 reps · Meta: Mira imóvel',
+        'Saque até a visada, devagar e depois no timer — 20 reps · Meta: Par 1,8 s',
+        'Saque + 1 acionamento — 15 reps · Meta: Par 2,0 s'
+      ],
+      2: [
+        'Recarga de emergência (ferrolho aberto) — 15 reps · Meta: Par 2,5 s',
+        'Recarga tática, retendo o carregador — 10 reps · Meta: Par 3,5 s',
+        'Saque + acionamento + recarga + acionamento — 10 reps · Meta: Par 4,5 s'
+      ],
+      3: [
+        'Pane simples (nega): bater, puxar, avaliar — 15 reps · Meta: Par 1,8 s',
+        'Chaminé (falha de ejeção) — 10 reps · Meta: Par 2,0 s',
+        'Dupla alimentação: travar, retirar, ciclar, recarregar — 10 reps · Meta: Par 6,0 s'
+      ],
+      4: [
+        'Só mão forte: saque e gatilho — 20 reps · Meta: Mira imóvel',
+        'Só mão de apoio: transferência e gatilho — 20 reps · Meta: Mira imóvel',
+        'Pane com uma mão (devagar, técnica da instituição) — 8 reps · Meta: Sem erro'
+      ],
+      5: [
+        'Transição entre 3 alvos reduzidos — 15 reps · Meta: Par 3,0 s',
+        'Barricada: ajoelhado e em pé, dos dois lados — 12 reps · Meta: Exposição mínima',
+        'Deslocamento com dedo fora do gatilho + parada e visada — 12 reps · Meta: Sem erro'
+      ]
+    };
+
+    const SHOOTING_PRACTICAL_CYCLE = [
+      {
+        name: 'Semana 1 — Fundamentos',
+        drills: [
+          'Teste a frio: precisão — 10 mun. · 10 m · Meta: 9/10 na zona central',
+          'Saque + 1 disparo (6x) — 6 mun. · 7 m · Meta: Acertar em até 2,0 s',
+          'Duplas (6x) — 12 mun. · 5 m · Meta: Todos na zona A',
+          'Cadência controlada (2x5) — 10 mun. · 7 m · Meta: 9/10',
+          'Uma mão: forte 6 e apoio 6 — 12 mun. · 5 m · Meta: 10/12'
+        ]
+      },
+      {
+        name: 'Semana 2 — Recargas',
+        drills: [
+          'Teste a frio — 5 mun. · 10 m · Meta: 5/5',
+          'Emergência: 1 + recarga + 1 (8x) — 16 mun. · 7 m · Meta: Até 4,0 s',
+          'Tática: 1 + recarga + 1 (6x) — 12 mun. · 7 m · Meta: Sem carregador no chão',
+          'Saque + 2 + recarga + 2 (3x) — 12 mun. · 7 m · Meta: Até 6,0 s',
+          'Precisão final — 5 mun. · 15 m · Meta: 4/5'
+        ]
+      },
+      {
+        name: 'Semana 3 — Panes',
+        drills: [
+          '2 carregadores com munição inerte misturada — 16 mun. · 5 m · Meta: Resolver sem olhar a arma',
+          'Chaminé induzida: resolver + 2 (6x) — 12 mun. · 5 m · Meta: Até 3,0 s',
+          'Dupla alimentação (inertes) + recarga + 2 (6x) — 12 mun. · 7 m · Meta: Até 8 s',
+          'Precisão final — 10 mun. · 10 m · Meta: 9/10'
+        ]
+      },
+      {
+        name: 'Semana 4 — Avaliação',
+        drills: [
+          'Teste a frio — 5 mun. · 10 m · Meta: 5/5',
+          'Saque + 2 (5x) — 10 mun. · 7 m · Meta: Até 2,5 s',
+          '2 + recarga + 2 (4x) — 16 mun. · 7 m · Meta: Até 5,0 s',
+          'Mão forte 5 e apoio 5 — 10 mun. · 5 m · Meta: 8/10',
+          'Sequência completa no timer — 9 mun. · 3 a 10 m · Meta: Zero erro de segurança'
+        ]
+      }
+    ];
+
+    // Gospel Study Week 1 (04/01 to 10/01) exact daily breakdown
+    const GOSPEL_WEEK_1_EXACT = {
+      '2027-01-04': { vsm: 'Introdução ao Novo Testamento e contexto de Mateus 1.', bm: '1 Néfi 1 (Visão de Leí)', fj: 'Escolher um artigo sobre confiar em Jesus Cristo.', conf: 'Leitura da 1ª metade do discurso "Imunidade espiritual" (Élder Christian C. Chigbundu).' },
+      '2027-01-05': { vsm: 'Lucas 1:1-25 (Zacarias e Isabel)', bm: '1 Néfi 2 (Partida ao deserto)', fj: 'Anotar princípios sobre obediência e fé.', conf: 'Leitura da 2ª metade do discurso "Imunidade espiritual".' },
+      '2027-01-06': { vsm: 'Lucas 1:26-38 (Anúncio a Maria)', bm: '1 Néfi 3 (As placas de latão)', fj: 'Relacionar o exemplo de Maria às decisões dos jovens.', conf: 'Marcar convites e promessas proféticas.' },
+      '2027-01-07': { vsm: 'Lucas 1:39-56 (O cântico de Maria)', bm: '1 Néfi 4 (O Espírito guia Néfi)', fj: 'Selecionar uma pergunta para debate em aula.', conf: 'Revisar as escrituras citadas no discurso.' },
+      '2027-01-08': { vsm: 'Mateus 1:18-25 (O sonho de José)', bm: '1 Néfi 5 (As escrituras sagradas)', fj: 'Planejar uma atividade curta ou dinâmica dominical.', conf: 'Anotar uma frase-chave para compartilhar.' },
+      '2027-01-09': { vsm: 'Revisão dos versículos-chave de Mateus 1 e Lucas 1.', bm: '1 Néfi 6 (Propósito de Néfi)', fj: 'Organizar o esboço final da aula dos jovens.', conf: 'Refletir sobre a aplicação pessoal na semana.' },
+      '2027-01-10': { vsm: 'Compartilhar impressões na aula e em família.', bm: '1 Néfi 7 (Retorno com Ismael)', fj: 'Aplicar e conduzir a discussão na aula dominical.', conf: 'Oração e meta espiritual para a próxima semana.' }
+    };
+
+    const YOUTH_GUIDE_PILLARS = [
+      { pillar: '1. Jesus Cristo te Ajudará', desc: 'Voltar-se ao Salvador em tempos de dúvida e desafios.', activity: 'Compartilhar experiências em que o Salvador deu força diante de uma decisão difícil.', ref: 'Helamã 5:12' },
+      { pillar: '2. Ame a Deus e ao Próximo', desc: 'O serviço cristão como expressão do discipulado.', activity: 'Definir um pequeno ato de serviço anônimo para realizar durante a semana.', ref: 'Mosias 2:17' },
+      { pillar: '3. Faça Escolhas Inspiradas', desc: 'Usar o livre-arbítrio com foco eterno.', activity: 'Analisar em duplas cenários do cotidiano e aplicar os padrões do livreto.', ref: '2 Néfi 2:27' },
+      { pillar: '4. Ande na Luz de Deus', desc: 'Manter o Espírito Santo como companheiro constante.', activity: 'Listar hábitos diários (mídia, música, amizades) que fortalecem a espiritualidade.', ref: '1 Néfi 15:24' },
+      { pillar: '5. Seu Corpo é Sagrado', desc: 'Respeito próprio, saúde física e pureza espiritual.', activity: 'Refletir sobre como tratar o corpo como templo influencia a paz interior.', ref: '1 Coríntios 6:19-20' },
+      { pillar: '6. A Verdade Libertará', desc: 'Integridade e busca pela verdade revelada.', activity: 'Discutir onde encontrar respostas confiáveis para perguntas sinceras do evangelho.', ref: 'Morôni 10:4-5' },
+      { pillar: '7. Busque o Aprendizado', desc: 'Desenvolver talentos e preparar-se para o futuro.', activity: 'Cada jovem escreve uma meta educacional ou espiritual para o trimestre.', ref: 'D&C 88:118' }
+    ];
+
+    /*************************************************************************
+     * 3. DATE HELPERS & SCHEDULE GENERATOR
+     *************************************************************************/
+    function parseISODate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatShortBR(date) {
+      const d = String(date.getDate()).padStart(2, '0');
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      return `${d}/${m}`;
+    }
+
+    function formatFullBR(date) {
+      const d = String(date.getDate()).padStart(2, '0');
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      return `${d}/${m}/${date.getFullYear()}`;
+    }
+
+    // Returns 1-based occurrence of weekday in the month (e.g. 1st Sunday, 2nd Saturday)
+    function getWeekdayOccurrenceInMonth(date) {
+      return Math.ceil(date.getDate() / 7);
+    }
+
+    function buildDayTasks(date, weekIdx, dayIdx) {
+      const iso = toISODate(date);
+      const dow = date.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+      const dom = date.getDate();
+      const isWeekday = dow >= 1 && dow <= 5;
+      const isReadingDay = dow === 2 || dow === 4 || dow === 0; // Ter, Qui, Dom
+      const occ = getWeekdayOccurrenceInMonth(date);
+      const isFirstOfMonth = dom === 1;
+      const tasks = [];
+
+      // 1. Morning Family Prayer
+      tasks.push({
+        id: `${iso}-oracao-manha`,
+        time: '05:30 – 05:45',
+        duration: '15 min',
+        cat: 'familia',
+        title: 'Oração em família',
+        summary: 'Rotina fixa da manhã',
+        details: '<p>Inicie o dia reunindo a família para a oração da manhã, consagrando os esforços do dia e agradecendo pelas bênçãos.</p>',
+        links: [LINKS.vemESegueMe]
+      });
+
+      // 2. Physical Workout
+      const phys = getPhysicalWorkout(weekIdx, dow);
+      tasks.push({
+        id: `${iso}-treino`,
+        time: '05:45 – 07:00',
+        duration: '75 min',
+        cat: 'treino',
+        title: phys.title,
+        summary: `Treino físico · ${PHYSICAL_PLANS[weekIdx] ? PHYSICAL_PLANS[weekIdx].label : 'Manutenção'}`,
+        details: phys.details,
+        links: [LINKS.cronometro]
+      });
+
+      // 3. Daily Gospel Study
+      const exactGospel = GOSPEL_WEEK_1_EXACT[iso];
+      const pillar = YOUTH_GUIDE_PILLARS[weekIdx % YOUTH_GUIDE_PILLARS.length];
+      let gospelDetails = '';
+      let gospelSummary = 'Vem, e Segue-Me · Livro de Mórmon · Conf. Geral';
+      if (exactGospel) {
+        gospelSummary = 'Sem. 1: Mateus 1; Lucas 1 · 1 Néfi 1-7';
+        gospelDetails = `
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Vem, e Segue-Me (NT):</strong> ${exactGospel.vsm}</li>
+            <li><strong>Livro de Mórmon:</strong> ${exactGospel.bm}</li>
+            <li><strong>Força dos Jovens (Aulas):</strong> ${exactGospel.fj}</li>
+            <li><strong>Conferência Geral:</strong> ${exactGospel.conf}</li>
+          </ul>`;
+      } else {
+        gospelDetails = `
+          <p>Equilibre os quatro pilares do evangelho com foco na preparação das aulas dominicais dos jovens (Quórum do Sacerdócio Aarônico e Moças):</p>
+          <ul class="list-disc pl-5 space-y-1.5 mt-2">
+            <li><strong>Vem, e Segue-Me (Novo Testamento):</strong> Estudo diário da semana do calendário 2027.</li>
+            <li><strong>Livro de Mórmon:</strong> Leitura diária contínua.</li>
+            <li><strong>Conferência Geral:</strong> Estude um discurso recente e anote convites proféticos.</li>
+            <li><strong>Guia de Aulas Dominicais — ${pillar.pillar}:</strong> ${pillar.desc} <em>Sugestão:</em> ${pillar.activity} (<strong>${pillar.ref}</strong>).</li>
+          </ul>`;
+      }
+      tasks.push({
+        id: `${iso}-evangelho`,
+        time: '07:00 – 07:35',
+        duration: '35 min',
+        cat: 'familia',
+        title: 'Estudo Diário do Evangelho',
+        summary: gospelSummary,
+        details: gospelDetails,
+        links: [LINKS.vemESegueMe, LINKS.livroDeMormon, LINKS.forcaDosJovens, LINKS.conferenciaGeral]
+      });
+
+      // 4. Weekday Work OR Weekend Morning Special Tasks
+      if (isWeekday) {
+        tasks.push({
+          id: `${iso}-trab-manha`,
+          time: '08:00 – 12:00',
+          duration: '4h',
+          cat: 'trabalho',
+          title: 'Expediente Administrativo (Manhã)',
+          summary: 'Segunda a Sexta · Bloco manhã',
+          details: '<p>Período focado no expediente administrativo matutino. Revise prioridades do dia logo no início.</p>',
+          links: []
+        });
+
+        tasks.push({
+          id: `${iso}-almoco`,
+          time: '12:00 – 14:00',
+          duration: '2h',
+          cat: 'livre',
+          title: isFirstOfMonth ? 'Almoço + Dízimo das primícias' : 'Almoço & Descanso',
+          summary: isFirstOfMonth ? 'Início do mês: Dízimo das primícias' : 'Intervalo do expediente',
+          details: isFirstOfMonth
+            ? '<p>Faça sua refeição com calma e aproveite para realizar o <strong>Dízimo das primícias</strong> neste início de mês.</p>'
+            : '<p>Intervalo para almoço, descanso e recarregar as energias para o período da tarde.</p>',
+          links: []
+        });
+
+        tasks.push({
+          id: `${iso}-trab-tarde`,
+          time: '14:00 – 18:00',
+          duration: '4h',
+          cat: 'trabalho',
+          title: 'Expediente Administrativo (Tarde)',
+          summary: 'Segunda a Sexta · Bloco tarde',
+          details: '<p>Período focado no expediente administrativo vespertino. Ao final, organize a mesa e as pendências para o dia seguinte.</p>',
+          links: []
+        });
+      } else if (dow === 6) {
+        // Saturday
+        const hasTemple = occ === 2 || occ === 4;
+        tasks.push({
+          id: `${iso}-marmitas`,
+          time: '08:00 – 10:30',
+          duration: '2h30',
+          cat: 'familia',
+          title: 'Marmitas da semana',
+          summary: 'Preparo das refeições (manhã)',
+          details: '<p>Organize e prepare as marmitas da semana para facilitar a rotina alimentar de segunda a sexta.</p>',
+          links: []
+        });
+
+        if (hasTemple) {
+          tasks.push({
+            id: `${iso}-templo`,
+            time: '10:30 – 13:00',
+            duration: '2h30',
+            cat: 'familia',
+            title: `Templo (${occ}º Sábado)`,
+            summary: 'Adoração e ordenanças no Templo',
+            details: `<p>Compromisso especial do <strong>${occ}º sábado do mês</strong>: ida ao Templo. Verifique seu agendamento com antecedência.</p>`,
+            links: [LINKS.templo]
+          });
+        }
+
+        const shotCycle = SHOOTING_PRACTICAL_CYCLE[weekIdx % SHOOTING_PRACTICAL_CYCLE.length];
+        tasks.push({
+          id: `${iso}-tiro-pratico`,
+          time: hasTemple ? '14:30 – 16:00' : '10:30 – 12:00',
+          duration: '1h30',
+          cat: 'tiro',
+          title: `Tiro Prático: ${shotCycle.name}`,
+          summary: 'Máximo 50 munições · Estande',
+          details: `
+            <p class="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg mb-2">
+              Segurança em primeiro lugar: siga todas as regras do estande e mantenha o dedo fora do gatilho até a visada.
+            </p>
+            <ul class="list-disc pl-5 space-y-1.5">
+              ${shotCycle.drills.map(d => `<li>${d}</li>`).join('')}
+            </ul>`,
+          links: [LINKS.cronometro]
+        });
+
+        tasks.push({
+          id: `${iso}-livre-sab`,
+          time: '16:15 – 17:45',
+          duration: '1h30',
+          cat: 'livre',
+          title: 'Tempo Livre & Lazer',
+          summary: 'Descanso ou passeio em família',
+          details: '<p>Aproveite o tempo livre do sábado para descansar, curtir a família ou praticar um hobby.</p>',
+          links: []
+        });
+      } else if (dow === 0) {
+        // Sunday
+        let sunTitle = 'Reuniões Dominicais';
+        let sunSummary = occ === 5 ? '5º domingo (livre de reuniões quinzenais)' : 'Igreja & Aulas Dominicais';
+        let sunDetails = '<p>Participe da Reunião Sacramental e das aulas dominicais.</p>';
+
+        if (occ === 1) {
+          sunTitle = 'Jejum, Testemunho & Ministração';
+          sunSummary = '1º domingo do mês';
+          sunDetails = '<p><strong>1º domingo:</strong> Dia de jejum, reunião de testemunho na Sacramental e visitas de Ministração.</p>';
+        } else if (occ === 2 || occ === 4) {
+          sunTitle = 'Presidência Rapazes/Moças + Igreja';
+          sunSummary = `${occ}º domingo do mês`;
+          sunDetails = `<p><strong>${occ}º domingo:</strong> Reunião de presidência Rapazes/Moças seguida da Reunião Sacramental e aulas.</p>`;
+        } else if (occ === 3) {
+          sunTitle = 'Ministração às famílias + Igreja';
+          sunSummary = '3º domingo do mês';
+          sunDetails = '<p><strong>3º domingo:</strong> Reuniões dominicais e foco especial nas visitas de Ministração às famílias.</p>';
+        }
+
+        tasks.push({
+          id: `${iso}-igreja`,
+          time: '08:30 – 12:00',
+          duration: '3h30',
+          cat: 'familia',
+          title: sunTitle,
+          summary: sunSummary,
+          details: sunDetails,
+          links: [LINKS.vemESegueMe, LINKS.forcaDosJovens]
+        });
+
+        tasks.push({
+          id: `${iso}-livre-dom`,
+          time: '14:00 – 16:30',
+          duration: '2h30',
+          cat: 'livre',
+          title: 'Tempo Livre & Descanso',
+          summary: 'Tarde tranquila em família',
+          details: '<p>Aproveite a tarde de domingo para descansar, conversar em família e renovar as energias para a semana.</p>',
+          links: []
+        });
+      }
+
+      // 5. Dry Fire Shooting (Mon-Fri) or Sunday Visualization
+      if (isWeekday) {
+        const dryList = SHOOTING_DRY[dow];
+        tasks.push({
+          id: `${iso}-tiro-seco`,
+          time: '18:10 – 18:35',
+          duration: '25 min',
+          cat: 'tiro',
+          title: 'Treino de Tiro Seco Diário',
+          summary: `${DAY_NAMES[dow]} · 3 exercícios com par time`,
+          details: `
+            <p class="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg mb-2">
+              SEGURANÇA: arma descarregada e conferida, sem munição real no cômodo, apontada para anteparo seguro.
+            </p>
+            <ul class="list-disc pl-5 space-y-1.5">
+              ${dryList.map(item => `<li>${item}</li>`).join('')}
+            </ul>`,
+          links: [LINKS.cronometro]
+        });
+      } else if (dow === 0) {
+        tasks.push({
+          id: `${iso}-tiro-dom`,
+          time: '17:00 – 17:15',
+          duration: '15 min',
+          cat: 'tiro',
+          title: 'Visualização & Revisão (Sem Arma)',
+          summary: '10 min · Anotar 1 falha a corrigir',
+          details: '<p>Faça visualização mental e revisão dos tempos da semana, <strong>sem arma</strong>. Meta: anotar 1 falha específica para corrigir na próxima semana.</p>',
+          links: []
+        });
+      }
+
+      // 6. Reading Time (Tue, Thu, Sun)
+      if (isReadingDay) {
+        tasks.push({
+          id: `${iso}-leitura`,
+          time: dow === 0 ? '17:20 – 18:00' : '18:40 – 19:15',
+          duration: '35 min',
+          cat: 'leitura',
+          title: 'Tempo de Leitura',
+          summary: dow === 2 ? '1/3 da semana' : dow === 4 ? '2/3 da semana' : '3/3 da semana',
+          details: '<p>Momento dedicado à leitura pessoal (livro, desenvolvimento pessoal ou estudo aprofundado). Mantenha o celular longe para foco total.</p>',
+          links: []
+        });
+      }
+
+      // 7. Evening Family Special Activities
+      if (dow === 1) {
+        tasks.push({
+          id: `${iso}-noite-familiar`,
+          time: '19:30 – 20:30',
+          duration: '1h',
+          cat: 'familia',
+          title: 'Noite Familiar',
+          summary: 'Segunda-feira · Lição e atividade',
+          details: '<p>Momento especial de segunda-feira com a família: hino, oração, breve lição do evangelho e uma atividade/lanche juntos.</p>',
+          links: [LINKS.vemESegueMe]
+        });
+      } else if (dow === 2 || dow === 4) {
+        tasks.push({
+          id: `${iso}-historia-familia`,
+          time: '19:30 – 20:00',
+          duration: '30 min',
+          cat: 'familia',
+          title: 'História da Família',
+          summary: '20–30 min · Genealogia e registros',
+          details: '<p>Dedique 20 a 30 minutos para pesquisar antepassados, indexar registros ou preparar nomes para o Templo.</p>',
+          links: [LINKS.historiaFamilia]
+        });
+      } else if (dow === 5) {
+        tasks.push({
+          id: `${iso}-noite-casal`,
+          time: '19:30 – 21:00',
+          duration: '1h30',
+          cat: 'familia',
+          title: 'Noite do Casal',
+          summary: 'Sexta-feira · Tempo a dois',
+          details: '<p>Tempo reservado para fortalecer o relacionamento do casal com um jantar, conversa ou passeio especial.</p>',
+          links: []
+        });
+      }
+
+      // 8. Nightly Scripture Study & Family Prayer (Post-Dinner)
+      tasks.push({
+        id: `${iso}-escrituras-noite`,
+        time: dow === 5 ? '21:00 – 21:20' : '20:30 – 20:55',
+        duration: '25 min',
+        cat: 'familia',
+        title: 'Escrituras & Oração em Família',
+        summary: 'Pós-janta · Vem, e Segue-Me',
+        details: '<p>Rotina diária fixa da noite (pós-janta): estudo das escrituras em família usando o <strong>Vem, e Segue-Me</strong> seguido de oração em família.</p>',
+        links: [LINKS.vemESegueMe]
+      });
+
+      // 9. Daily Free Time (for weekdays)
+      if (isWeekday) {
+        tasks.push({
+          id: `${iso}-livre-noite`,
+          time: dow === 5 ? '21:20 – 22:00' : '21:00 – 21:45',
+          duration: '45 min',
+          cat: 'livre',
+          title: 'Tempo Livre',
+          summary: 'Descanso, hobby ou descompressão',
+          details: '<p>Seu momento diário garantido de tempo livre para relaxar, ouvir música, conversar ou descansar antes de dormir.</p>',
+          links: []
+        });
+      }
+
+      return tasks;
+    }
+
+    function generateAllDays() {
+      const start = parseISODate(START_DATE_STR);
+      const days = [];
+      for (let i = 0; i < TOTAL_DAYS; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const weekIdx = Math.floor(i / 7);
+        days.push({
+          index: i,
+          iso: toISODate(d),
+          date: d,
+          weekIdx,
+          dow: d.getDay(),
+          dayName: DAY_NAMES[d.getDay()],
+          shortDate: formatShortBR(d),
+          fullDate: formatFullBR(d),
+          monthShort: MONTH_NAMES[d.getMonth()],
+          tasks: buildDayTasks(d, weekIdx, i)
+        });
+      }
+      return days;
+    }
+
+    /*************************************************************************
+     * 4. STATE, STORAGE & RENDERING
+     *************************************************************************/
+    const ALL_DAYS = generateAllDays();
+    let activeFilter = 'all';
+    let currentDayIndex = 0;
+    let activeModalTask = null;
+
+    let doneMap = {};
+    try {
+      doneMap = JSON.parse(localStorage.getItem(STORAGE_KEY_DONE) || '{}');
+    } catch (e) { doneMap = {}; }
+
+    function saveDoneMap() {
+      try { localStorage.setItem(STORAGE_KEY_DONE, JSON.stringify(doneMap)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1800);
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEY_THEME);
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.contains('dark');
+        try { localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+    }
+
+    function renderFilterBar() {
+      const bar = document.getElementById('filter-bar');
+      bar.innerHTML = Object.entries(CATEGORIES).map(([key, cfg]) => {
+        const isActive = activeFilter === key;
+        const cls = isActive
+          ? 'bg-brand-600 text-white shadow-xs'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        return `<button data-filter="${key}" class="filter-pill shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition ${cls}">${cfg.label}</button>`;
+      }).join('');
+
+      bar.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          renderFilterBar();
+          renderCarousel();
+          scrollToDay(currentDayIndex, false);
+        });
+      });
+    }
+
+    function populateWeekSelector() {
+      const sel = document.getElementById('week-selector');
+      let html = '';
+      for (let w = 0; w < 13; w++) {
+        const startDay = ALL_DAYS[w * 7];
+        const endDay = ALL_DAYS[w * 7 + 6];
+        const label = `Sem. ${w + 1} (${startDay.shortDate} – ${endDay.shortDate})`;
+        html += `<option value="${w}">${label}</option>`;
+      }
+      sel.innerHTML = html;
+      sel.addEventListener('change', () => {
+        const w = parseInt(sel.value, 10);
+        scrollToDay(w * 7, true);
+      });
+    }
+
+    function getDayProgress(day) {
+      const total = day.tasks.length;
+      const done = day.tasks.filter(t => doneMap[t.id]).length;
+      return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+
+    function renderCarousel() {
+      const carousel = document.getElementById('carousel');
+      carousel.innerHTML = ALL_DAYS.map(day => {
+        const prog = getDayProgress(day);
+        const visibleTasks = activeFilter === 'all'
+          ? day.tasks
+          : day.tasks.filter(t => t.cat === activeFilter);
+
+        const tasksHtml = visibleTasks.length
+          ? visibleTasks.map(task => {
+              const catCfg = CATEGORIES[task.cat];
+              const isDone = !!doneMap[task.id];
+              return `
+                <article data-day="${day.index}" data-task-id="${task.id}"
+                  class="task-card group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 border-l-4 ${catCfg.border} p-3.5 shadow-xs hover:shadow-md transition cursor-pointer flex items-start gap-3 ${isDone ? 'opacity-65' : ''}">
+                  <button type="button" data-check-id="${task.id}" data-day="${day.index}"
+                    class="check-btn mt-0.5 shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-brand-500'}"
+                    aria-label="Marcar tarefa como concluída">
+                    ${isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${task.time} · <span class="font-medium">${task.duration}</span></span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${catCfg.badge}">${catCfg.label}</span>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-snug ${isDone ? 'line-through text-slate-500 dark:text-slate-400' : ''}">${task.title}</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">${task.summary}</p>
+                  </div>
+                  <svg class="w-4 h-4 shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-brand-500 self-center transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </article>`;
+            }).join('')
+          : `<div class="text-center py-12 text-slate-400 dark:text-slate-500 text-sm">Nenhuma tarefa desta categoria neste dia.</div>`;
+
+        return `
+          <section class="day-slide w-full shrink-0 h-full overflow-y-auto px-3 sm:px-4 py-4">
+            <div class="max-w-3xl mx-auto pb-16">
+              <!-- Day Banner & Progress -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 mb-3.5 shadow-xs">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                      Semana ${day.weekIdx + 1} de 13 · Dia ${day.index + 1}/${TOTAL_DAYS}
+                    </p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5">
+                      ${day.dayName}, ${day.fullDate}
+                    </h2>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span id="prog-pct-${day.index}" class="text-lg font-extrabold text-brand-600 dark:text-brand-400">${prog.pct}%</span>
+                    <p id="prog-txt-${day.index}" class="text-[11px] text-slate-500 dark:text-slate-400">${prog.done}/${prog.total} feitas</p>
+                  </div>
+                </div>
+                <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-3">
+                  <div id="prog-bar-${day.index}" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: ${prog.pct}%"></div>
+                </div>
+              </div>
+
+              <!-- Task List -->
+              <div class="space-y-2.5">
+                ${tasksHtml}
+              </div>
+
+              <p class="text-center text-[11px] text-slate-400 dark:text-slate-500 mt-6">
+                ← Deslize para o lado para navegar entre os dias →
+              </p>
+            </div>
+          </section>`;
+      }).join('');
+
+      // Attach listeners
+      carousel.querySelectorAll('.check-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const taskId = btn.dataset.checkId;
+          const dayIdx = parseInt(btn.dataset.day, 10);
+          toggleTaskDone(taskId, dayIdx);
+        });
+      });
+
+      carousel.querySelectorAll('.task-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const dayIdx = parseInt(card.dataset.day, 10);
+          const taskId = card.dataset.taskId;
+          const task = ALL_DAYS[dayIdx].tasks.find(t => t.id === taskId);
+          if (task) openModal(task, dayIdx);
+        });
+      });
+    }
+
+    function toggleTaskDone(taskId, dayIdx) {
+      if (doneMap[taskId]) {
+        delete doneMap[taskId];
+      } else {
+        doneMap[taskId] = true;
+      }
+      saveDoneMap();
+
+      // Update UI smoothly without losing scroll position
+      const card = document.querySelector(`.task-card[data-task-id="${taskId}"]`);
+      if (card) {
+        const isDone = !!doneMap[taskId];
+        card.classList.toggle('opacity-65', isDone);
+        const title = card.querySelector('h3');
+        if (title) {
+          title.classList.toggle('line-through', isDone);
+          title.classList.toggle('text-slate-500', isDone);
+        }
+        const btn = card.querySelector('.check-btn');
+        if (btn) {
+          btn.className = `check-btn mt-0.5 shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-brand-500'}`;
+          btn.innerHTML = isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : '';
+        }
+      }
+
+      const day = ALL_DAYS[dayIdx];
+      const prog = getDayProgress(day);
+      const pctEl = document.getElementById(`prog-pct-${dayIdx}`);
+      const txtEl = document.getElementById(`prog-txt-${dayIdx}`);
+      const barEl = document.getElementById(`prog-bar-${dayIdx}`);
+      if (pctEl) pctEl.textContent = `${prog.pct}%`;
+      if (txtEl) txtEl.textContent = `${prog.done}/${prog.total} feitas`;
+      if (barEl) barEl.style.width = `${prog.pct}%`;
+
+      if (activeModalTask && activeModalTask.task.id === taskId) {
+        updateModalDoneButton(taskId);
+      }
+    }
+
+    /*************************************************************************
+     * 5. MODAL LOGIC
+     *************************************************************************/
+    function updateModalDoneButton(taskId) {
+      const btn = document.getElementById('modal-toggle-done');
+      const isDone = !!doneMap[taskId];
+      if (isDone) {
+        btn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white';
+        btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg> Concluída';
+      } else {
+        btn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white';
+        btn.textContent = 'Marcar como concluída';
+      }
+    }
+
+    function openModal(task, dayIdx) {
+      activeModalTask = { task, dayIdx };
+      const catCfg = CATEGORIES[task.cat];
+      const badge = document.getElementById('modal-badge');
+      badge.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${catCfg.badge}`;
+      badge.textContent = catCfg.label;
+
+      document.getElementById('modal-time').textContent = task.time;
+      document.getElementById('modal-duration').textContent = `(${task.duration})`;
+      document.getElementById('modal-title').textContent = task.title;
+      document.getElementById('modal-details').innerHTML = task.details;
+
+      const linksWrap = document.getElementById('modal-links-wrapper');
+      const linksEl = document.getElementById('modal-links');
+      if (task.links && task.links.length) {
+        linksWrap.classList.remove('hidden');
+        linksEl.innerHTML = task.links.map(l => `
+          <a href="${l.url}" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-900/50 dark:text-brand-200 transition">
+            <span>${l.label}</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>`).join('');
+      } else {
+        linksWrap.classList.add('hidden');
+        linksEl.innerHTML = '';
+      }
+
+      updateModalDoneButton(task.id);
+
+      const modal = document.getElementById('task-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeModalTask = null;
+    }
+
+    /*************************************************************************
+     * 6. NAVIGATION & SCROLL SYNC
+     *************************************************************************/
+    function syncHeaderToDay(idx) {
+      currentDayIndex = Math.max(0, Math.min(TOTAL_DAYS - 1, idx));
+      const day = ALL_DAYS[currentDayIndex];
+      document.getElementById('week-selector').value = String(day.weekIdx);
+      document.getElementById('date-picker').value = day.iso;
+    }
+
+    function scrollToDay(idx, smooth = true) {
+      const clamped = Math.max(0, Math.min(TOTAL_DAYS - 1, idx));
+      const carousel = document.getElementById('carousel');
+      carousel.scrollTo({
+        left: clamped * carousel.clientWidth,
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+      syncHeaderToDay(clamped);
+    }
+
+    function goToToday() {
+      const todayISO = toISODate(new Date());
+      const foundIdx = ALL_DAYS.findIndex(d => d.iso === todayISO);
+      if (foundIdx >= 0) {
+        scrollToDay(foundIdx, true);
+        showToast('Indo para hoje');
+      } else {
+        scrollToDay(0, true);
+        showToast('Hoje está fora do período — exibindo início (28/12/2026)');
+      }
+    }
+
+    function initApp() {
+      initTheme();
+      renderFilterBar();
+      populateWeekSelector();
+      renderCarousel();
+
+      // Modal events
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-overlay').addEventListener('click', closeModal);
+      document.getElementById('modal-toggle-done').addEventListener('click', () => {
+        if (activeModalTask) {
+          toggleTaskDone(activeModalTask.task.id, activeModalTask.dayIdx);
+        }
+      });
+
+      // Nav buttons
+      document.getElementById('btn-prev').addEventListener('click', () => scrollToDay(currentDayIndex - 1, true));
+      document.getElementById('btn-next').addEventListener('click', () => scrollToDay(currentDayIndex + 1, true));
+      document.getElementById('btn-today').addEventListener('click', goToToday);
+
+      document.getElementById('date-picker').addEventListener('change', e => {
+        const idx = ALL_DAYS.findIndex(d => d.iso === e.target.value);
+        if (idx >= 0) scrollToDay(idx, true);
+      });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeModal();
+        if (activeModalTask) return;
+        if (e.key === 'ArrowRight') scrollToDay(currentDayIndex + 1, true);
+        if (e.key === 'ArrowLeft') scrollToDay(currentDayIndex - 1, true);
+      });
+
+      // Carousel scroll listener to sync week/date picker
+      const carousel = document.getElementById('carousel');
+      let scrollTimer;
+      carousel.addEventListener('scroll', () => {
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          const w = carousel.clientWidth || 1;
+          const idx = Math.round(carousel.scrollLeft / w);
+          syncHeaderToDay(idx);
+        }, 80);
+      });
+
+      window.addEventListener('resize', () => scrollToDay(currentDayIndex, false));
+
+      // Initial day
+      scrollToDay(0, false);
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
